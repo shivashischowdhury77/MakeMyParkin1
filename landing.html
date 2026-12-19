@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MakeMyParkin - Smart Parking Management</title>
+  
+  <style>
+/* ===== MakeMyParkin - shared styles (mobile-first) ===== */
+:root{
+  --primary:#0b3b8c; --primary-dark:#072a66; --primary-soft:#e6eefc; --primary-2:#1d5fd1;
+  --bg:#f2f5fa; --card:#ffffff; --border:#e2e7f0; --text:#18212f; --muted:#6a7588;
+  --green:#16a34a; --green-soft:#e3f6ea; --red:#dc2626; --red-soft:#fde8e8; --amber:#b45309;
+  --shadow:0 2px 10px rgba(11,59,140,.08); --radius:16px;
+}
+[data-theme="dark"]{
+  --bg:#0e1624; --card:#17223a; --border:#27344f; --text:#e8edf7; --muted:#97a3ba;
+  --primary-soft:#1d2d52; --green-soft:#12301f; --red-soft:#3a1717; --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+h1,h2,h3{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{flex:none;vertical-align:middle}
+
+/* ----- layout ----- */
+.page{min-height:100vh;padding-bottom:92px}
+.topbar{background:var(--primary);color:#fff;padding:18px 20px 22px;position:sticky;top:0;z-index:20}
+.topbar h1{font-size:1.2rem;font-weight:700}
+.topbar p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+.content{padding:16px;max-width:900px;margin:0 auto}
+.stack>*+*{margin-top:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.card h3{font-size:1rem;margin-bottom:10px}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+
+
+.mainnav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:flex-end;
+  background:var(--card);border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.mainnav .brand{display:none}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;color:var(--muted);padding:6px 2px;border-radius:12px}
+.nav-item.active{color:var(--primary-2);font-weight:700}
+[data-theme="dark"] .nav-item.active{color:#8db4ff}
+.nav-item.add .plus{width:54px;height:54px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;margin-top:-28px;
+  border:4px solid var(--card);box-shadow:0 6px 14px rgba(11,59,140,.35)}
+.nav-item.add span.lbl{margin-top:2px}
+
+/* ----- buttons ----- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid transparent;border-radius:12px;padding:12px 18px;
+  font-weight:600;cursor:pointer;background:var(--card);transition:.15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-outline{border-color:var(--border);background:var(--card)}
+.btn-outline:hover{border-color:var(--primary-2)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{filter:brightness(.92)}
+.btn-block{display:flex;width:100%}
+.btn-sm{padding:7px 12px;font-size:.82rem;border-radius:10px}
+.icon-btn{border:0;background:transparent;cursor:pointer;padding:6px;border-radius:10px;color:var(--muted)}
+.icon-btn:hover{background:var(--primary-soft)}
+
+/* ----- forms ----- */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}
+.field input[type=text],.field input[type=password],.field input[type=number],.field input[type=datetime-local],.field input[type=date],
+.field input[type=search],.field input[type=email],.field select,.field textarea{
+  width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary-2);box-shadow:0 0 0 3px rgba(29,95,209,.15)}
+.field textarea{min-height:84px;resize:vertical}
+.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+.form-error,.error-msg{color:var(--red);font-size:.85rem;min-height:1.1em;margin:4px 0 8px}
+.check{display:flex;align-items:center;gap:8px;font-size:.9rem;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--primary)}
+.tabs{display:flex;gap:8px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border:1.5px solid var(--border);border-radius:14px;
+  background:var(--card);cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted)}
+.tab.active{border-color:var(--primary-2);background:var(--primary-soft);color:var(--primary-2)}
+[data-theme="dark"] .tab.active{color:#8db4ff}
+.tab.pay{flex-direction:row;justify-content:center}
+.photo-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px;border:2px dashed var(--border);
+  border-radius:14px;color:var(--muted);cursor:pointer;text-align:center;overflow:hidden}
+.photo-drop:hover{border-color:var(--primary-2);color:var(--primary-2)}
+.photo-drop img{max-width:100%;max-height:160px;border-radius:10px}
+.switch{position:relative;width:46px;height:26px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;background:#c3cbd9;border-radius:26px;transition:.2s}
+.switch span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:var(--green)}
+.switch input:checked+span::after{transform:translateX(20px)}
+
+
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:700}
+.badge.inside{background:var(--green-soft);color:var(--green)}
+.badge.exited{background:var(--border);color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--border);background:var(--card);padding:6px 14px;border-radius:999px;font-size:.82rem;cursor:pointer;font-weight:600;color:var(--muted)}
+.chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* ----- dashboard ----- */
+.hello{padding:4px 2px}
+.hello h2{font-size:1.5rem}
+.metric{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;border-radius:20px;padding:22px;box-shadow:0 8px 20px rgba(11,59,140,.28)}
+.metric .label{opacity:.85;font-size:.9rem;display:flex;align-items:center;gap:8px}
+.metric .big{font-size:3.2rem;font-weight:800;line-height:1.1;margin:6px 0 12px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;font-size:.84rem;display:flex;align-items:center;gap:6px;font-weight:600}
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{padding:14px}
+.mini .v{font-size:1.3rem;font-weight:800}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.action{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 6px;background:var(--card);border:1px solid var(--border);
+  border-radius:16px;font-weight:600;font-size:.85rem;box-shadow:var(--shadow);cursor:pointer;transition:.15s}
+.action:hover{transform:translateY(-2px);border-color:var(--primary-2)}
+.action .ico{width:46px;height:46px;border-radius:14px;background:var(--primary-soft);color:var(--primary-2);display:grid;place-items:center}
+[data-theme="dark"] .action .ico{color:#8db4ff}
+
+/* ----- lists ----- */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+.item .ico{width:42px;height:42px;border-radius:12px;background:var(--primary-soft);color:var(--primary-2);display:grid;place-items:center;flex:none}
+[data-theme="dark"] .item .ico{color:#8db4ff}
+.item .plate{font-weight:800;letter-spacing:.5px}
+.item .amount{font-weight:800;color:var(--green)}
+.date-head{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;font-weight:700}
+.date-head span{font-size:.85rem;color:var(--green)}
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.empty h3{color:var(--text);margin:8px 0 4px}
+.menu .item{cursor:pointer;width:100%;text-align:left}
+.menu .item:hover{border-color:var(--primary-2)}
+.menu .danger{color:var(--red)}
+.menu .danger .ico{background:var(--red-soft);color:var(--red)}
+
+/* ----- modal & toast ----- */
+.modal-overlay{position:fixed;inset:0;background:rgba(7,18,40,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--card);width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px;animation:up .2s ease}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;z-index:200;font-size:.9rem;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.lock{position:fixed;inset:0;background:var(--primary-dark);color:#fff;z-index:300;display:grid;place-items:center;text-align:center;padding:24px}
+.lock input{width:180px;text-align:center;font-size:1.6rem;letter-spacing:8px;padding:10px;border-radius:12px;border:0;margin:14px 0 8px;color:#111}
+
+/* ----- landing & login ----- */
+.hero{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(160deg,var(--primary-dark),var(--primary) 55%,var(--primary-2));color:#fff}
+.hero-inner{flex:1;display:grid;gap:28px;align-items:center;max-width:1050px;margin:0 auto;padding:32px 22px;width:100%}
+.hero .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.3rem}
+.hero h1{font-size:2.1rem;line-height:1.15;margin:14px 0 10px}
+.hero p{opacity:.9;max-width:460px}
+.hero .btn-light{background:#fff;color:var(--primary);padding:14px 28px;font-size:1.05rem;margin-top:22px}
+.hero svg.art{width:100%;max-width:520px;height:auto;filter:drop-shadow(0 12px 24px rgba(0,0,0,.25))}
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg)}
+.auth{width:100%;max-width:420px}
+.auth .logo{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--primary-2);font-weight:800;font-size:1.2rem;margin-bottom:6px}
+.auth h1{text-align:center;font-size:1.6rem}
+.auth .sub{text-align:center;margin:4px 0 18px}
+.rules{list-style:none;padding:0;margin:6px 0 0;font-size:.8rem;color:var(--muted)}
+.rules li::before{content:"○ ";}
+.rules li.ok{color:var(--green)}
+.rules li.ok::before{content:"✔ ";}
+.sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.82rem;margin:14px 0}
+.sep::before,.sep::after{content:"";height:1px;flex:1;background:var(--border)}
+.link{color:var(--primary-2);font-weight:600;font-size:.88rem;cursor:pointer;background:none;border:0;padding:0}
+
+/* ===== desktop: side navigation ===== */
+@media (min-width:900px){
+  .page{padding-bottom:30px;margin-left:240px}
+  .mainnav{top:0;bottom:0;right:auto;width:240px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;
+    padding:18px 14px;border-top:0;border-right:1px solid var(--border);background:var(--card);box-shadow:none}
+  .mainnav .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.2rem;color:var(--primary-2);padding:6px 10px 18px}
+  .nav-item{flex:none;flex-direction:row;gap:12px;font-size:.95rem;padding:12px 14px}
+  .nav-item.active{background:var(--primary-soft)}
+  .nav-item.add .plus{width:26px;height:26px;margin:0;border:0;box-shadow:none}
+  .nav-item.add{color:var(--text);font-weight:600}
+  .topbar{border-radius:0 0 22px 22px}
+  .content{padding:24px}
+  .actions{grid-template-columns:repeat(6,1fr)}
+  .modal-overlay{align-items:center}
+  .modal{border-radius:20px}
+  .toast{bottom:30px}
+  .hero-inner{grid-template-columns:1.05fr 1fr}
+  .hero h1{font-size:3rem}
+  .chart{height:240px}
+}
+
+  </style>
+</head>
+<body>
+  <!-- the active page is placed here by the script below -->
+  <div id="view"></div>
+
+<!-- ================= PAGE: login ================= -->
+<template id="tpl-login">
+  <div class="auth-wrap">
+    <div class="card auth">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+        MakeMyParkin
+      </div>
+      <h1>Welcome Back</h1>
+      <p class="sub muted">Sign in to manage your parking lot</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password">
+          <ul class="rules" id="pwRules">
+            <li data-rule="len">At least 6 characters</li>
+            <li data-rule="upper">1 uppercase letter</li>
+            <li data-rule="digit">1 number</li>
+          </ul>
+        </div>
+        <div class="row between" style="margin-bottom:12px">
+          <label class="check"><input type="checkbox" id="remember"> Remember Me</label>
+          <button type="button" class="link" id="forgotBtn">Forgot Password?</button>
+        </div>
+        <div id="loginError" class="error-msg"></div>
+        <button type="submit" class="btn btn-primary btn-block">Login</button>
+        <div class="sep">or</div>
+        <button type="button" class="btn btn-outline btn-block" id="googleBtn">
+          <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+      </form>
+      <p class="small muted" style="text-align:center;margin:14px 0 0"><a class="link" href="#login">&larr; Back to login</a></p>
+    </div>
+  </div>
+</template>
+
+<!-- ================= PAGE: dashboard ================= -->
+<template id="tpl-dashboard">
+  <div class="page">
+    <header class="topbar"><h1>MakeMyParkin</h1><p id="lotName"></p></header>
+    <main class="content stack">
+      <div class="hello"><h2 id="greet">Hi, Shivasis</h2><p class="muted" style="margin:2px 0 0">Here is your parking overview.</p></div>
+
+      <section class="metric" aria-label="Vehicles inside">
+        <div class="label">Vehicles Inside</div>
+        <div class="big" id="insideCount">0</div>
+        <div class="badges">
+          <span class="pill" data-icon="motorcycle" data-size="18">&nbsp;Motorcycles <b id="cntMoto">0</b></span>
+          <span class="pill" data-icon="car" data-size="18">&nbsp;Cars <b id="cntCar">0</b></span>
+          <span class="pill" data-icon="truck" data-size="18">&nbsp;Others <b id="cntOther">0</b></span>
+        </div>
+      </section>
+
+      <div class="mini-stats">
+        <div class="card mini"><div class="muted small">Free slots</div><div class="v" id="freeSlots">0</div></div>
+        <div class="card mini"><div class="muted small">Today's revenue</div><div class="v" id="todayRev" style="color:var(--green)">Rp 0</div></div>
+      </div>
+
+      <section>
+        <h3 style="margin:6px 2px 10px">Quick actions</h3>
+        <div class="actions">
+          <a class="action" href="#entry"><span class="ico" data-icon="login" data-size="24"></span>Entry</a>
+          <a class="action" href="#exit"><span class="ico" data-icon="logout" data-size="24"></span>Exit</a>
+          <a class="action" href="#vehicles"><span class="ico" data-icon="car" data-size="24"></span>Vehicles</a>
+          <a class="action" href="#transactions"><span class="ico" data-icon="receipt" data-size="24"></span>Transactions</a>
+          <a class="action" href="#settings"><span class="ico" data-icon="sliders" data-size="24"></span>Settings</a>
+        </div>
+      </section>
+    </main>
+  </div>
+</template>
+
+<!-- ================= PAGE: entry ================= -->
+<template id="tpl-entry">
+  <div class="page">
+    <header class="topbar"><h1>Vehicle Entry</h1><p>Log an arriving vehicle</p></header>
+    <main class="content">
+      <form id="entryForm" class="card" novalidate>
+        <div class="field"><label>Vehicle category</label><div class="tabs" id="typeTabs"></div></div>
+        <div class="field"><label for="plate">License plate</label><input type="text" id="plate" placeholder="e.g. B 1234 XYZ" autocomplete="off" maxlength="15"></div>
+        <div class="field"><label for="entryTime">Entry time &amp; date</label><input type="datetime-local" id="entryTime"></div>
+        <div class="field">
+          <label for="photo">Photo</label>
+          <label class="photo-drop" id="photoDrop" for="photo"><div id="photoPrev"></div><span id="photoText">Tap to take or attach a photo</span></label>
+          <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+        </div>
+        <div class="field"><label for="notes">Notes <span class="muted">(optional)</span></label><textarea id="notes" placeholder="e.g. Red helmet on the seat"></textarea></div>
+        <div id="entryError" class="error-msg"></div>
+        <button type="submit" class="btn btn-primary btn-block">Save Entry</button>
+      </form>
+    </main>
+  </div>
+</template>
+
+<!-- ================= PAGE: exit ================= -->
+<template id="tpl-exit">
+  <div class="page">
+    <header class="topbar"><h1>Vehicle Exit &amp; Billing</h1><p>Check out a vehicle and collect payment</p></header>
+    <main class="content" id="exitRoot">
+      <form id="exitForm" class="stack" novalidate>
+        <div class="card">
+          <div class="field" style="margin-bottom:0"><label for="vehSelect">Select vehicle</label><select id="vehSelect"></select></div>
+        </div>
+        <div class="card">
+          <h3>Vehicle details</h3>
+          <div class="sum-row"><span class="muted">License plate</span><b id="sPlate"></b></div>
+          <div class="sum-row"><span class="muted">Category</span><b id="sType"></b></div>
+          <div class="sum-row"><span class="muted">Entry time</span><b id="sEntry"></b></div>
+          <div class="sum-row"><span class="muted">Duration</span><b id="sDur"></b></div>
+          <div class="sum-row"><span class="muted">Tariff</span><b id="sRate"></b></div>
+          <div class="sum-row"><span>Total fee</span><span class="fee" id="sFee"></span></div>
+        </div>
+        <div class="card">
+          <h3>Payment</h3>
+          <div class="tabs" id="payTabs" style="margin-bottom:14px">
+            <button type="button" class="tab pay active" data-m="Cash">Cash</button>
+            <button type="button" class="tab pay" data-m="E-Wallet">E-Wallet</button>
+            <button type="button" class="tab pay" data-m="Card">Card</button>
+          </div>
+          <div class="field">
+            <label for="received">Received amount (Rp)</label>
+            <div class="row"><input type="number" id="received" min="0" step="500" class="grow" style="padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--card)"><button type="button" class="btn btn-outline" id="exactBtn">Exact</button></div>
+          </div>
+          <div class="sum-row"><span class="muted" id="changeLbl">Change</span><b id="sChange"></b></div>
+          <div id="exitError" class="error-msg"></div>
+          <button type="submit" class="btn btn-primary btn-block">Complete Exit</button>
+        </div>
+      </form>
+    </main>
+  </div>
+</template>
+
+<!-- ================= PAGE: vehicles ================= -->
+<template id="tpl-vehicles">
+  <div class="page">
+    <header class="topbar"><h1>Vehicles</h1><p id="vcount"></p></header>
+    <main class="content stack">
+      <div class="field" style="margin:0"><input type="search" id="q" placeholder="Search license plate..." aria-label="Search license plate"></div>
+      <div class="chips" id="statusChips" aria-label="Filter by status"><button class="chip active" data-v="all">All</button><button class="chip" data-v="inside">Inside</button><button class="chip" data-v="exited">Exited</button></div>
+      <div class="chips" id="typeChips" aria-label="Filter by type"><button class="chip active" data-v="all">All types</button><button class="chip" data-v="motorcycle">Motorcycle</button><button class="chip" data-v="car">Car</button><button class="chip" data-v="other">Other</button></div>
+      <div class="list" id="vlist"></div>
+    </main>
+  </div>
+</template>
+
+<!-- ================= PAGE: transactions ================= -->
+<template id="tpl-transactions">
+  <div class="page">
+    <header class="topbar"><h1>Transactions</h1><p>Completed checkouts and revenue</p></header>
+    <main class="content"><div id="tlist"></div></main>
+  </div>
+</template>
+
+<!-- ================= PAGE: settings ================= -->
+<template id="tpl-settings">
+  <div class="page">
+    <header class="topbar"><h1>Settings</h1><p>System configuration</p></header>
+    <main class="content"><div class="list menu" id="settingsMenu"></div></main>
+  </div>
+</template>
+
+
+  <script>
+/* ===== check.js - password validation rules (fixed version of the original file).
+   Rules: at least 6 characters, at least 1 uppercase letter, at least 1 digit.
+   FIX: the original tested the <input> element instead of its .value, and ran on a page with no #password field. */
+const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*\d).{6,}$/;
+const PASSWORD_RULES_TEXT = "Password must have at least 6 characters, 1 uppercase letter and 1 number.";
+
+function checkPassword(value) {
+  return PASSWORD_REGEX.test(value || "");
+}
+
+/* live rule checklist (called when the login screen is shown) */
+function bindPasswordRules() {
+  const input = document.getElementById("password");
+  const rules = document.getElementById("pwRules");
+  if (!input || !rules) return;
+  input.addEventListener("input", function () {
+    const v = input.value;
+    const state = { len: v.length >= 6, upper: /[A-Z]/.test(v), digit: /\d/.test(v) };
+    rules.querySelectorAll("li").forEach(function (li) {
+      li.classList.toggle("ok", !!state[li.dataset.rule]);
+    });
+  });
+}
+
+  </script>
+  <script>
+/* app.js - MakeMyParkin: shared logic for every page (data, navigation, forms, reports).
+   All data is kept in the browser (localStorage), so no server is needed. */
+(function () {
+  'use strict';
+
+  /* ===================== router (all pages live inside this one file) ===================== */
+  let QUERY = new URLSearchParams();
+  let timers = [];
+  const addTimer = (fn, ms) => { timers.push(setInterval(fn, ms)); };
+  const go = (name) => { location.hash = '#' + name; };
+
+  /* ===================== storage ===================== */
+  const K = { V: 'mmp_vehicles', S: 'mmp_settings', U: 'mmp_session', P: 'mmp_profile', PW: 'mmp_pw', T: 'mmp_theme', N: 'mmp_notif', L: 'mmp_locked' };
+  const DEFAULT_SETTINGS = {
+    lotName: 'MakeMyParkin Central Lot', address: 'Jl. Sudirman No. 10, Jakarta', capacity: 50,
+    rates: { motorcycle: 2000, car: 5000, other: 5000 },          // Rp per started hour
+    types: { motorcycle: true, car: true, other: true },
+    printer: { name: 'Thermal Printer 58mm', paper: '58mm', autoPrint: false },
+    pin: '1234'
+  };
+  const DEFAULT_PROFILE = { name: 'Andi Pratama', title: 'Parking Admin' };
+  const DEFAULT_NOTIF = { entry: true, exit: true, daily: false };
+
+  function read(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? def : v; } catch (e) { return def; } }
+  function write(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+  const getSettings = () => {
+    const s = read(K.S, {});
+    return Object.assign({}, DEFAULT_SETTINGS, s, {
+      rates: Object.assign({}, DEFAULT_SETTINGS.rates, s.rates), types: Object.assign({}, DEFAULT_SETTINGS.types, s.types),
+      printer: Object.assign({}, DEFAULT_SETTINGS.printer, s.printer)
+    });
+  };
+  const getProfile = () => Object.assign({}, DEFAULT_PROFILE, read(K.P, {}));
+  const getVehicles = () => read(K.V, []);
+  const saveVehicles = (v) => write(K.V, v);
+
+  // One-time cleanup requested by the user: clear all old parked and exited
+  // vehicle records when this updated version is first opened.
+  const CLEANUP_KEY = 'mmp_vehicle_records_cleared_v1';
+  if (localStorage.getItem(CLEANUP_KEY) !== '1') {
+    saveVehicles([]);
+    localStorage.setItem(CLEANUP_KEY, '1');
+  }
+
+  /* ===================== helpers ===================== */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const pad = (n) => String(n).padStart(2, '0');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const TYPE_LABEL = { motorcycle: 'Motorcycle', car: 'Car', other: 'Other' };
+  const fmtRp = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n || 0));
+  const fmtTime = (d) => { d = new Date(d); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const fmtDateTime = (d) => { d = new Date(d); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + fmtTime(d); };
+  const dayKey = (d) => { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const toLocalInput = (d) => { d = new Date(d); return dayKey(d) + 'T' + fmtTime(d); };
+  function fmtDuration(ms) {
+    const m = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(m / 60);
+    return h ? h + 'h ' + pad(m % 60) + 'm' : m + 'm';
+  }
+  function dateLabel(key) {
+    const t = dayKey(new Date()), y = dayKey(new Date(Date.now() - 864e5));
+    if (key === t) return 'Today'; if (key === y) return 'Yesterday';
+    const d = new Date(key + 'T00:00:00');
+    return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  /* fee = rate x number of started hours (minimum 1 hour) */
+  function calcFee(type, ms, rates) {
+    const hours = Math.max(1, Math.ceil(ms / 3600000));
+    return ((rates || getSettings().rates)[type] || 0) * hours;
+  }
+  const elapsed = (v) => (v.exit ? new Date(v.exit) : new Date()) - new Date(v.entry);
+
+  /* ===================== icons ===================== */
+  const P = {
+    home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+    list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
+    sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+    receipt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+    car: '<path d="M5 17h14M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/>',
+    motorcycle: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h5l4.5 7.5M14 9l-1-3h3M9 9H6"/>',
+    truck: '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    db: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4"/><path d="M18 5l3 3"/><path d="M15 8l3 3"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+    chev: '<polyline points="9 18 15 12 9 6"/>',
+    parking: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>',
+    up: '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',
+    down: '<line x1="7" y1="7" x2="17" y2="17"/><polyline points="17 7 17 17 7 17"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'
+  };
+  const icon = (n, s) => '<svg class="ic" width="' + (s || 22) + '" height="' + (s || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
+  const typeIcon = (t, s) => icon(t === 'motorcycle' ? 'motorcycle' : t === 'car' ? 'car' : 'truck', s);
+
+  /* ===================== toast & modal ===================== */
+  function toast(msg) {
+    $$('.toast').forEach((t) => t.remove());
+    const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2400);
+  }
+  function closeModal() { $$('.modal-overlay').forEach((m) => m.remove()); }
+  function openModal(title, body, opts) {
+    opts = opts || {}; closeModal();
+    const el = document.createElement('div'); el.className = 'modal-overlay';
+    el.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="modal-head"><h3>' + esc(title) + '</h3>' +
+      '<button type="button" class="icon-btn" data-close aria-label="Close">' + icon('x', 20) + '</button></div>' +
+      '<form class="modal-body" novalidate>' + body + '<div class="form-error" data-err></div>' +
+      (opts.hideFooter ? '' : '<div class="modal-foot"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary" type="submit">' + esc(opts.submitText || 'Save') + '</button></div>') +
+      '</form></div>';
+    document.body.appendChild(el);
+    const form = $('form', el);
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeModal(); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault(); const err = $('[data-err]', form); err.textContent = '';
+      if (opts.onSubmit) { const r = opts.onSubmit(form); if (r && r.error) { err.textContent = r.error; return; } }
+      closeModal();
+    });
+    if (opts.onOpen) opts.onOpen(form, el);
+    const first = $('input:not([type=checkbox]),select,textarea', form); if (first) first.focus();
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  /* ===================== auth ===================== */
+  const getSession = () => { try { return JSON.parse(localStorage.getItem(K.U) || sessionStorage.getItem(K.U) || 'null'); } catch (e) { return null; } };
+  function startSession(user, remember) {
+    localStorage.removeItem(K.U); sessionStorage.removeItem(K.U);
+    (remember ? localStorage : sessionStorage).setItem(K.U, JSON.stringify({ user: user, time: Date.now() }));
+  }
+  function logout() { localStorage.removeItem(K.U); sessionStorage.removeItem(K.U); sessionStorage.removeItem(K.L); go('login'); }
+
+  /* ===================== demo data ===================== */
+  function seedDemo() {
+    const S = getSettings(), now = new Date(), list = [];
+    let seed = 7; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const L = 'ABCDEFGHJKLMNPRSTUVWXYZ', pre = ['B', 'D', 'AB', 'L', 'F', 'H', 'N', 'T'];
+    const plate = () => pre[Math.floor(rnd() * pre.length)] + ' ' + (1000 + Math.floor(rnd() * 8999)) + ' ' + L[Math.floor(rnd() * L.length)] + L[Math.floor(rnd() * L.length)] + L[Math.floor(rnd() * L.length)];
+    const pickType = () => { const r = rnd(); return r < 0.6 ? 'motorcycle' : r < 0.92 ? 'car' : 'other'; };
+    const methods = ['Cash', 'E-Wallet', 'Card'];
+    function exited(day, h) {
+      const type = pickType(), exit = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, Math.floor(rnd() * 60));
+      const entry = new Date(exit.getTime() - (30 + Math.floor(rnd() * 170)) * 60000);
+      list.push({ id: uid(), plate: plate(), type: type, entry: entry.toISOString(), notes: '', photo: '', status: 'exited', exit: exit.toISOString(),
+        fee: calcFee(type, exit - entry, S.rates), method: methods[Math.floor(rnd() * 3)] });
+    }
+    const yest = new Date(now.getTime() - 864e5);
+    for (let h = 8; h <= 16; h++) { const c = 1 + Math.floor(rnd() * 3); for (let i = 0; i < c; i++) exited(yest, h); }
+    for (let h = 8; h <= Math.min(16, now.getHours() - 1); h++) { const c = 1 + Math.floor(rnd() * 3); for (let i = 0; i < c; i++) exited(now, h); }
+    [[20, 'car'], [45, 'motorcycle'], [75, 'motorcycle'], [150, 'car'], [190, 'other']].forEach((x) => {
+      list.push({ id: uid(), plate: plate(), type: x[1], entry: new Date(now.getTime() - x[0] * 60000).toISOString(), notes: '', photo: '', status: 'inside', exit: null, fee: null, method: null });
+    });
+    saveVehicles(list);
+  }
+
+  /* ===================== navigation ===================== */
+  function renderNav(active) {
+    const items = [['home', '#dashboard', 'home', 'Home'], ['vehicles', '#vehicles', 'list', 'Vehicles'], ['add', '#entry', 'plus', 'Add'],
+    ];
+    const nav = document.createElement('nav'); nav.className = 'mainnav'; nav.setAttribute('aria-label', 'Main navigation');
+    nav.innerHTML = '<div class="brand">' + icon('parking', 28) + ' MakeMyParkin</div>' + items.map((i) =>
+      '<a class="nav-item' + (i[0] === 'add' ? ' add' : '') + (i[0] === active ? ' active' : '') + '" href="' + i[1] + '">' +
+      (i[0] === 'add' ? '<div class="plus">' + icon('plus', 26) + '</div>' : icon(i[2], 22)) + '<span class="lbl">' + i[3] + '</span></a>').join('');
+    document.body.appendChild(nav);
+  }
+
+  /* ===================== lock screen ===================== */
+  function showLock() {
+    sessionStorage.setItem(K.L, '1');
+    if ($('.lock')) return;
+    const el = document.createElement('div'); el.className = 'lock';
+    el.innerHTML = '<form><div>' + icon('lock', 56) + '</div><h2>Screen Locked</h2><p style="opacity:.8;margin:4px 0">Enter your PIN to continue</p>' +
+      '<input type="password" inputmode="numeric" id="lockPin" maxlength="8" autocomplete="off"><div class="form-error" id="lockErr" style="color:#ffb4b4"></div>' +
+      '<button class="btn btn-light" style="background:#fff;color:#0b3b8c" type="submit">Unlock</button></form>';
+    document.body.appendChild(el);
+    $('#lockPin').focus();
+    $('form', el).addEventListener('submit', (e) => {
+      e.preventDefault();
+      if ($('#lockPin').value === getSettings().pin) { sessionStorage.removeItem(K.L); el.remove(); }
+      else { $('#lockErr').textContent = 'Wrong PIN'; $('#lockPin').value = ''; }
+    });
+  }
+
+  /* ===================== shared render helpers ===================== */
+  function emptyState(title, text, href, btn) {
+    return '<div class="empty">' + icon('car', 44) + '<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
+      (href ? '<a class="btn btn-primary" href="' + href + '" style="margin-top:10px">' + esc(btn) + '</a>' : '') + '</div>';
+  }
+  const insideList = () => getVehicles().filter((v) => v.status === 'inside');
+
+  /* ===================== pages ===================== */
+  const PAGES = {};
+
+  /* ---- login ---- */
+  PAGES.login = function () {
+    bindPasswordRules();
+    if (getSession()) { go('dashboard'); return; }
+    const err = $('#loginError');
+    $('#loginForm').addEventListener('submit', (e) => {
+      e.preventDefault(); err.textContent = '';
+      const user = $('#username').value.trim(), pw = $('#password').value;
+      if (!user) { err.textContent = 'Please enter your username.'; return; }
+      if (!checkPassword(pw)) { err.textContent = PASSWORD_RULES_TEXT; return; }
+      const stored = read(K.PW, null);
+      if (stored && pw !== stored) { err.textContent = 'Incorrect password.'; return; }
+      startSession(user, $('#remember').checked); go('dashboard');
+    });
+    $('#googleBtn').addEventListener('click', () => {
+      toast('Signing in with Google (demo)...'); startSession('Shivasis', true); setTimeout(() => (go('dashboard')), 700);
+    });
+    $('#forgotBtn').addEventListener('click', () => openModal('Forgot Password', '<div class="field"><label for="fpUser">Username or e-mail</label><input type="text" id="fpUser" placeholder="Enter your username or e-mail"></div><p class="hint">We will send a reset link to the e-mail linked with this account (demo only).</p>',
+      { submitText: 'Send reset link', onSubmit: (f) => { if (!$('#fpUser', f).value.trim()) return { error: 'Please enter your username or e-mail.' }; toast('Reset link sent (demo)'); } }));
+  };
+
+  /* ---- dashboard ---- */
+  PAGES.dashboard = function () {
+    const s = getSession(), S = getSettings(), inside = insideList();
+    const name = s && s.user ? s.user.charAt(0).toUpperCase() + s.user.slice(1) : 'Shivasis';
+    $('#greet').textContent = 'Hi, ' + name;
+    $('#insideCount').textContent = inside.length;
+    $('#cntMoto').textContent = inside.filter((v) => v.type === 'motorcycle').length;
+    $('#cntCar').textContent = inside.filter((v) => v.type === 'car').length;
+    $('#cntOther').textContent = inside.filter((v) => v.type === 'other').length;
+    $('#freeSlots').textContent = Math.max(0, S.capacity - inside.length);
+    const t = dayKey(new Date());
+    $('#todayRev').textContent = fmtRp(getVehicles().filter((v) => v.status === 'exited' && dayKey(v.exit) === t).reduce((a, v) => a + (v.fee || 0), 0));
+    $('#lotName').textContent = S.lotName;
+  };
+
+  /* ---- entry ---- */
+  PAGES.entry = function () {
+    const S = getSettings(); let type = null;
+    const tabs = $('#typeTabs');
+    const enabled = Object.keys(TYPE_LABEL).filter((t) => S.types[t]);
+    type = enabled[0] || 'car';
+    tabs.innerHTML = enabled.map((t) => '<button type="button" class="tab' + (t === type ? ' active' : '') + '" data-type="' + t + '">' + typeIcon(t, 26) + TYPE_LABEL[t] + '</button>').join('');
+    tabs.addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (!b) return; type = b.dataset.type; $$('.tab', tabs).forEach((x) => x.classList.toggle('active', x === b)); });
+    const dt = $('#entryTime'); dt.value = toLocalInput(new Date());
+    const plate = $('#plate'); plate.addEventListener('input', () => { plate.value = plate.value.toUpperCase(); });
+    let photo = '';
+    $('#photoDrop').insertAdjacentHTML('afterbegin', '<span id="camIcon">' + icon('camera', 34) + '</span>');
+    $('#photo').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => { const img = new Image(); img.onload = () => {
+        const sc = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        photo = c.toDataURL('image/jpeg', 0.7); $('#photoPrev').innerHTML = '<img alt="Vehicle photo preview" src="' + photo + '">'; $('#camIcon').style.display = 'none'; $('#photoText').textContent = 'Tap to change photo';
+      }; img.src = rd.result; };
+      rd.readAsDataURL(f);
+    });
+    $('#entryForm').addEventListener('submit', (e) => {
+      e.preventDefault(); const err = $('#entryError'); err.textContent = '';
+      const pl = plate.value.trim().replace(/\s+/g, ' ');
+      if (!/^[A-Z0-9][A-Z0-9 \-]{1,14}$/.test(pl)) { err.textContent = 'Enter a valid license plate (letters, numbers, spaces or dashes).'; return; }
+      const when = new Date(dt.value);
+      if (isNaN(when)) { err.textContent = 'Please choose a valid entry time.'; return; }
+      if (when.getTime() > Date.now() + 60000) { err.textContent = 'Entry time cannot be in the future.'; return; }
+      const all = getVehicles(), norm = (x) => x.replace(/[\s-]/g, '');
+      if (all.some((v) => v.status === 'inside' && norm(v.plate) === norm(pl))) { err.textContent = 'This vehicle is already inside.'; return; }
+      if (all.filter((v) => v.status === 'inside').length >= S.capacity) { err.textContent = 'Parking lot is full (' + S.capacity + ' slots).'; return; }
+      all.push({ id: uid(), plate: pl, type: type, entry: when.toISOString(), notes: $('#notes').value.trim(), photo: photo, status: 'inside', exit: null, fee: null, method: null });
+      try { saveVehicles(all); } catch (x) { all[all.length - 1].photo = ''; saveVehicles(all); }
+      toast('Entry saved: ' + pl); setTimeout(() => (go('dashboard')), 700);
+    });
+  };
+
+  /* ---- exit & billing ---- */
+  PAGES.exit = function () {
+    const root = $('#exitRoot'), list = insideList().sort((a, b) => new Date(a.entry) - new Date(b.entry));
+    if (!list.length) { root.innerHTML = emptyState('No vehicles inside', 'There is nobody to check out right now.', '#entry', 'Add entry'); return; }
+    const S = getSettings(), want = QUERY.get('id');
+    let cur = list.find((v) => v.id === want) || list[0], method = 'Cash', amtTouched = false;
+    const sel = $('#vehSelect'), recv = $('#received');
+    sel.innerHTML = list.map((v) => '<option value="' + v.id + '">' + esc(v.plate) + ' - ' + TYPE_LABEL[v.type] + '</option>').join('');
+    sel.value = cur.id;
+    function fee() { return calcFee(cur.type, elapsed(cur), S.rates); }
+    function refresh() {
+      $('#sPlate').innerHTML = typeIcon(cur.type, 20) + ' ' + esc(cur.plate); $('#sType').textContent = TYPE_LABEL[cur.type];
+      $('#sEntry').textContent = fmtDateTime(cur.entry); $('#sDur').textContent = fmtDuration(elapsed(cur));
+      $('#sRate').textContent = fmtRp(S.rates[cur.type]) + ' / hour'; $('#sFee').textContent = fmtRp(fee());
+      if (!amtTouched || method !== 'Cash') recv.value = fee();
+      change();
+    }
+    function change() {
+      const d = (Number(recv.value) || 0) - fee();
+      $('#sChange').textContent = d >= 0 ? fmtRp(d) : '- ' + fmtRp(-d); $('#sChange').style.color = d >= 0 ? 'var(--green)' : 'var(--red)';
+      $('#changeLbl').textContent = d >= 0 ? 'Change' : 'Still to pay';
+    }
+    sel.addEventListener('change', () => { cur = list.find((v) => v.id === sel.value); amtTouched = false; refresh(); });
+    $('#payTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.tab'); if (!b) return; method = b.dataset.m; amtTouched = false;
+      $$('.tab', $('#payTabs')).forEach((x) => x.classList.toggle('active', x === b)); refresh();
+    });
+    recv.addEventListener('input', () => { amtTouched = true; change(); });
+    $('#exactBtn').addEventListener('click', () => { recv.value = fee(); amtTouched = true; change(); });
+    $('#exitForm').addEventListener('submit', (e) => {
+      e.preventDefault(); const err = $('#exitError'); err.textContent = '';
+      const f = fee(), got = Number(recv.value);
+      if (!(got >= f)) { err.textContent = 'Received amount is less than the fee (' + fmtRp(f) + ').'; return; }
+      const all = getVehicles(), v = all.find((x) => x.id === cur.id);
+      v.status = 'exited'; v.exit = new Date().toISOString(); v.fee = calcFee(v.type, new Date(v.exit) - new Date(v.entry), S.rates); v.method = method; v.received = got;
+      saveVehicles(all);
+      toast('Exit complete - ' + fmtRp(v.fee) + (S.printer.autoPrint ? ' (receipt sent to printer)' : '')); setTimeout(() => (go('transactions')), 800);
+    });
+    refresh(); addTimer(refresh, 30000);
+  };
+
+  /* ---- vehicles log ---- */
+  PAGES.vehicles = function () {
+    let status = 'all', type = 'all';
+    const q = $('#q'), listEl = $('#vlist');
+    function draw() {
+      const term = q.value.toUpperCase().replace(/[\s-]/g, '');
+      const rows = getVehicles().filter((v) => (status === 'all' || v.status === status) && (type === 'all' || v.type === type) && v.plate.toUpperCase().replace(/[\s-]/g, '').includes(term))
+        .sort((a, b) => new Date(b.entry) - new Date(a.entry));
+      $('#vcount').textContent = rows.length + (rows.length === 1 ? ' vehicle' : ' vehicles');
+      listEl.innerHTML = rows.length ? rows.map((v) => '<div class="item">' +
+        '<div class="ico">' + typeIcon(v.type, 22) + '</div><div class="grow"><div class="plate">' + esc(v.plate) + '</div>' +
+        '<div class="small muted">In: ' + fmtDateTime(v.entry) + ' &middot; ' + fmtDuration(elapsed(v)) + (v.status === 'inside' ? ' elapsed' : ' total') + '</div></div>' +
+        '<div style="text-align:right"><span class="badge ' + v.status + '">' + (v.status === 'inside' ? 'Inside' : 'Exited') + '</span>' +
+        (v.status === 'inside' ? '<div style="margin-top:6px"><a class="btn btn-outline btn-sm" href="#exit?id=' + v.id + '">Exit</a></div>' : '') + '</div></div>').join('')
+        : emptyState('No vehicles found', 'Try a different search or filter.');
+    }
+    q.addEventListener('input', draw);
+    $('#statusChips').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; status = c.dataset.v; $$('.chip', $('#statusChips')).forEach((x) => x.classList.toggle('active', x === c)); draw(); });
+    $('#typeChips').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; type = c.dataset.v; $$('.chip', $('#typeChips')).forEach((x) => x.classList.toggle('active', x === c)); draw(); });
+    draw(); addTimer(draw, 60000);
+  };
+
+  /* ---- transactions ---- */
+  PAGES.transactions = function () {
+    const rows = getVehicles().filter((v) => v.status === 'exited').sort((a, b) => new Date(b.exit) - new Date(a.exit));
+    const el = $('#tlist');
+    if (!rows.length) { el.innerHTML = emptyState('No transactions yet', 'Completed exits will appear here.', '#exit', 'Go to exit'); return; }
+    const groups = {}; rows.forEach((v) => { (groups[dayKey(v.exit)] = groups[dayKey(v.exit)] || []).push(v); });
+    el.innerHTML = Object.keys(groups).sort().reverse().map((k) => {
+      const g = groups[k], total = g.reduce((a, v) => a + v.fee, 0);
+      return '<div class="date-head"><div>' + dateLabel(k) + '</div><span>' + g.length + ' &middot; ' + fmtRp(total) + '</span></div><div class="list">' + g.map((v) =>
+        '<div class="item"><div class="ico">' + typeIcon(v.type, 22) + '</div><div class="grow"><div class="plate">' + esc(v.plate) + '</div>' +
+        '<div class="small muted">Checked out ' + fmtTime(v.exit) + (v.method ? ' &middot; ' + esc(v.method) : '') + '</div></div><div class="amount">+' + fmtRp(v.fee) + '</div></div>').join('') + '</div>';
+    }).join('');
+  };
+
+  /* ---- settings ---- */
+  PAGES.settings = function () {
+    const rows = [
+      ['info', 'Parking Information', 'Name, address and capacity', 'parking'], ['tag', 'Tariff Settings', 'Hourly rates per vehicle type', 'tariff'],
+      ['car', 'Vehicle Types', 'Enable or disable vehicle categories', 'types'], ['printer', 'Printer Settings', 'Receipt printer options', 'printer'],
+      ['db', 'Backup Data', 'Export, import or reset your data', 'backup'], ['lock', 'Lock Screen', 'Protect the app with a PIN', 'lock'], ['moon', 'App Theme', 'Switch between light and dark mode', 'theme']
+    ];
+    const dark = () => (read(K.T, 'light') === 'dark');
+    $('#settingsMenu').innerHTML = rows.map((r) => '<div class="item" role="button" tabindex="0" data-k="' + r[3] + '"><div class="ico">' + icon(r[0], 22) + '</div><div class="grow"><b>' + r[1] + '</b><div class="small muted">' + r[2] + '</div></div>' +
+      (r[3] === 'theme' ? '<label class="switch"><input type="checkbox" id="themeSw" ' + (dark() ? 'checked' : '') + '><span></span></label>' : icon('chev', 20)) + '</div>').join('');
+    $('#themeSw').addEventListener('change', (e) => { write(K.T, e.target.checked ? 'dark' : 'light'); document.documentElement.dataset.theme = e.target.checked ? 'dark' : 'light'; });
+    const numField = (id, label, val, extra) => '<div class="field"><label for="' + id + '">' + label + '</label><input type="number" id="' + id + '" min="0" value="' + val + '" ' + (extra || '') + '></div>';
+    const handlers = {
+      parking() { const S = getSettings();
+        openModal('Parking Information', '<div class="field"><label for="f1">Parking name</label><input type="text" id="f1" value="' + esc(S.lotName) + '"></div><div class="field"><label for="f2">Address</label><input type="text" id="f2" value="' + esc(S.address) + '"></div>' + numField('f3', 'Capacity (slots)', S.capacity, 'min="1"'),
+          { onSubmit(f) { const cap = parseInt($('#f3', f).value, 10); if (!$('#f1', f).value.trim()) return { error: 'Parking name is required.' }; if (!(cap >= 1)) return { error: 'Capacity must be at least 1.' };
+            S.lotName = $('#f1', f).value.trim(); S.address = $('#f2', f).value.trim(); S.capacity = cap; write(K.S, S); toast('Parking information saved'); } }); },
+      tariff() { const S = getSettings();
+        openModal('Tariff Settings', '<p class="hint" style="margin-top:0">Charged per started hour (minimum 1 hour).</p>' + numField('r1', 'Motorcycle (Rp / hour)', S.rates.motorcycle) + numField('r2', 'Car (Rp / hour)', S.rates.car) + numField('r3', 'Other (Rp / hour)', S.rates.other),
+          { onSubmit(f) { const r = ['r1', 'r2', 'r3'].map((i) => Number($('#' + i, f).value)); if (r.some((x) => !(x >= 0))) return { error: 'Enter valid amounts.' };
+            S.rates = { motorcycle: r[0], car: r[1], other: r[2] }; write(K.S, S); toast('Tariff updated'); } }); },
+      types() { const S = getSettings();
+        openModal('Vehicle Types', '<p class="hint" style="margin-top:0">Disabled types are hidden on the entry form.</p>' + Object.keys(TYPE_LABEL).map((t) => '<label class="check" style="margin-bottom:12px"><input type="checkbox" data-t="' + t + '" ' + (S.types[t] ? 'checked' : '') + '> ' + typeIcon(t, 20) + ' ' + TYPE_LABEL[t] + ' <span class="muted small">(' + fmtRp(S.rates[t]) + '/h)</span></label>').join(''),
+          { onSubmit(f) { const t = {}; $$('[data-t]', f).forEach((c) => { t[c.dataset.t] = c.checked; }); if (!Object.values(t).some(Boolean)) return { error: 'Keep at least one vehicle type enabled.' }; S.types = t; write(K.S, S); toast('Vehicle types saved'); } }); },
+      printer() { const S = getSettings();
+        openModal('Printer Settings', '<div class="field"><label for="p1">Printer name</label><input type="text" id="p1" value="' + esc(S.printer.name) + '"></div><div class="field"><label for="p2">Paper size</label><select id="p2"><option>58mm</option><option>80mm</option><option>A4</option></select></div><label class="check"><input type="checkbox" id="p3" ' + (S.printer.autoPrint ? 'checked' : '') + '> Print receipt automatically on exit</label>',
+          { onOpen(f) { $('#p2', f).value = S.printer.paper; }, onSubmit(f) { S.printer = { name: $('#p1', f).value.trim() || 'Printer', paper: $('#p2', f).value, autoPrint: $('#p3', f).checked }; write(K.S, S); toast('Printer settings saved'); } }); },
+      backup() {
+        openModal('Backup Data', '<div class="stack"><button type="button" class="btn btn-primary btn-block" id="bExp">Export backup (JSON)</button><div><label class="btn btn-outline btn-block" for="bImp" style="cursor:pointer">Import backup file</label><input type="file" id="bImp" accept="application/json" hidden></div>' +
+          '<button type="button" class="btn btn-outline btn-block" id="bDemo">Reset to demo data</button><button type="button" class="btn btn-danger btn-block" id="bClr">Delete all vehicle data</button></div>', {
+          hideFooter: true, onOpen(f) {
+            $('#bExp', f).onclick = () => { const blob = new Blob([JSON.stringify({ vehicles: getVehicles(), settings: getSettings(), profile: getProfile(), exported: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+              const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'makemyparkin-backup-' + dayKey(new Date()) + '.json'; a.click(); toast('Backup downloaded'); };
+            $('#bImp', f).onchange = (e) => { const file = e.target.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => { try { const d = JSON.parse(rd.result); if (!Array.isArray(d.vehicles)) throw 0; saveVehicles(d.vehicles); if (d.settings) write(K.S, d.settings); if (d.profile) write(K.P, d.profile); toast('Backup restored'); closeModal(); } catch (x) { $('[data-err]', f).textContent = 'This is not a valid backup file.'; } }; rd.readAsText(file); };
+            $('#bDemo', f).onclick = () => { if (confirm('Replace all vehicle data with demo data?')) { seedDemo(); toast('Demo data loaded'); closeModal(); } };
+            $('#bClr', f).onclick = () => { if (confirm('Delete ALL vehicles and transactions? This cannot be undone.')) { saveVehicles([]); toast('All vehicle data deleted'); closeModal(); } };
+          } }); },
+      lock() { openModal('Lock Screen', '<p class="hint" style="margin-top:0">The app will ask for your PIN. Default PIN is 1234.</p><div class="field"><label for="l1">New PIN (optional, 4-8 digits)</label><input type="password" inputmode="numeric" id="l1" maxlength="8" placeholder="Leave empty to keep current PIN"></div>',
+        { submitText: 'Lock now', onSubmit(f) { const pin = $('#l1', f).value.trim(); const S = getSettings();
+          if (pin) { if (!/^\d{4,8}$/.test(pin)) return { error: 'PIN must be 4 to 8 digits.' }; S.pin = pin; write(K.S, S); } setTimeout(showLock, 50); } }); },
+      theme() { $('#themeSw').click(); }
+    };
+    $('#settingsMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b && !e.target.closest('.switch')) handlers[b.dataset.k](); });
+    $('#settingsMenu').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.k) handlers[e.target.dataset.k](); });
+  };
+
+  /* ===================== boot / router ===================== */
+  const NAV_ACTIVE = { dashboard: 'home', vehicles: 'vehicles', transactions: 'vehicles', exit: 'vehicles', entry: 'add', settings: 'home' };
+  function route() {
+    timers.forEach(clearInterval); timers = []; closeModal();
+    const raw = (location.hash || '#login').slice(1).split('?');
+    let page = document.getElementById('tpl-' + raw[0]) ? raw[0] : 'login';
+    QUERY = new URLSearchParams(raw[1] || '');
+    const authed = !!getSession(), open = page === 'login';
+    if (!open) { if (!authed) { go('login'); return; } if (localStorage.getItem(K.V) === null) seedDemo(); }
+    if (page === 'login' && authed) { go('dashboard'); return; }
+    const root = $('#view'); root.innerHTML = '';
+    root.appendChild(document.getElementById('tpl-' + page).content.cloneNode(true));
+    document.body.dataset.page = page;
+    $$('.mainnav').forEach((n) => n.remove());
+    if (!open) renderNav(NAV_ACTIVE[page]);
+    $$('[data-icon]', root).forEach((el) => { el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, +el.dataset.size || 22)); });
+    window.scrollTo(0, 0);
+    if (PAGES[page]) PAGES[page]();
+    if (authed && !open && sessionStorage.getItem(K.L)) showLock();
+  }
+  window.addEventListener('hashchange', route);
+  document.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.theme = read(K.T, 'light'); route(); });
+})();
+
+  </script>
+</body>
+</html>
